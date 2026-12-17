@@ -127,6 +127,66 @@ The unit hydrograph (T_h) is replaced by a hillslope routing store:
     [6]  v_h      routing velocity, K_r = L/A_h*v_h*60 [m/s]
     [7]  a_1      exp q_rL = K_r*Sr^a_1              [-]
 Per-link params come from :func:`precalculations_basic`.
+
+Global-parameter vector layout (Susannah Brook 1, ``GLOBAL_PARAMS_SUSANNAH1``)
+------------------------------------------------------------------------------
+MARRMoT m_09_susannah1_6p_2s with depths in m; a and b keep MARRMoT units
+(Q_ss and Q_b are evaluated in mm and mm/d). Saturation excess Q_se fills a
+ponded store Sp:
+    [0]  S_b      maximum soil moisture storage      [m]
+    [1]  S_fc     field capacity                     [m]
+    [2]  M        forest fraction                    [-]
+    [3]  a        runoff time coefficient            [d]
+    [4]  b        runoff non-linearity               [-]
+    [5]  r        fraction of Q_ss to groundwater    [-]
+    [6]  v_h      ponded velocity, K_p = L/A_h*v_h*60 [m/s]
+    [7]  a_p      exp q_pL = K_p*Sp^a_p              [-]
+Per-link params come from :func:`precalculations_basic`.
+
+Global-parameter vector layout (Susannah Brook 2, ``GLOBAL_PARAMS_SUSANNAH2``)
+------------------------------------------------------------------------------
+MARRMoT m_10_susannah2_6p_2s with depths in m; c and d keep MARRMoT units
+(c*S_sat^d is evaluated in mm and mm/d). Saturation excess Q_SE fills a
+ponded store Sp:
+    [0]  S_b      maximum soil profile storage D*phi [m]
+    [1]  phi      porosity                           [-]
+    [2]  fc       field capacity                     [-]
+    [3]  r        fraction of drainage to deep gw    [-]
+    [4]  c        subsurface runoff coefficient      [1/d]
+    [5]  d        subsurface runoff non-linearity    [-]
+    [6]  v_h      ponded velocity, K_p = L/A_h*v_h*60 [m/s]
+    [7]  a_p      exp q_pL = K_p*Sp^a_p              [-]
+Per-link params come from :func:`precalculations_basic`.
+Global-parameter vector layout (TOPMODEL, ``GLOBAL_PARAMS_TOPMODEL``)
+---------------------------------------------------------------------
+MARRMoT m_14_topmodel_7p_2s with depths in m and rates kept in MARRMoT units.
+Saturated-area overland flow Q_of and saturation excess Q_ex fill a ponded
+store Sp:
+    [0]  S_UZmax  maximum unsaturated-zone storage   [m]
+    [1]  S_t      drainage threshold, fraction of S_UZmax [-]
+    [2]  K_d      maximum leakage rate Suz -> Ssz    [mm/d]
+    [3]  q_0      baseflow at zero deficit           [mm/d]
+    [4]  f        baseflow decay with deficit        [1/mm]
+    [5]  chi      topographic-index gamma scale      [-]
+    [6]  phi      topographic-index gamma shape      [-]
+    [7]  v_h      ponded velocity, K_p = L/A_h*v_h*60 [m/s]
+    [8]  a_p      exp q_pL = K_p*Sp^a_p              [-]
+Per-link params come from :func:`precalculations_basic`.
+Global-parameter vector layout (Plateau, ``GLOBAL_PARAMS_PLATEAU``)
+-------------------------------------------------------------------
+MARRMoT m_15_plateau_8p_2s with depths in m and rates kept in MARRMoT units.
+The unit hydrograph (T_p) on the infiltration excess P_ie is replaced by a
+ponded store Sp:
+    [0]  F_max    maximum infiltration rate          [mm/d]
+    [1]  D_p      interception loss rate             [mm/d]
+    [2]  S_umax   maximum soil moisture storage      [m]
+    [3]  lp       wilting point, fraction of S_umax  [-]
+    [4]  p        evaporation reduction factor       [-]
+    [5]  C        capillary rise Sgw -> Su           [mm/d]
+    [6]  K_p      groundwater runoff coefficient     [1/d]
+    [7]  v_h      ponded velocity, K_pl = L/A_h*v_h*60 [m/s]
+    [8]  a_p      exp q_pL = K_pl*Sp^a_p             [-]
+Per-link params come from :func:`precalculations_basic`.
 """
 
 import numpy as np
@@ -237,6 +297,52 @@ GLOBAL_PARAMS_HILLSLOPE = np.array([
     1.0,          # 7 a_1     exp q_rL                   [-]
 ])
 
+GLOBAL_PARAMS_SUSANNAH1 = np.array([
+    0.15,         # 0 S_b     max soil moisture storage  [m]
+    0.08,         # 1 S_fc    field capacity             [m]
+    0.5,          # 2 M       forest fraction            [-]
+    10.0,         # 3 a       runoff time coefficient    [d]
+    2.0,          # 4 b       runoff non-linearity       [-]
+    0.3,          # 5 r       Q_ss fraction to gw        [-]
+    0.02,         # 6 v_h     ponded velocity (K_p)      [m/s]
+    1.0,          # 7 a_p     exp q_pL                   [-]
+])
+
+GLOBAL_PARAMS_SUSANNAH2 = np.array([
+    0.3,          # 0 S_b     max soil profile storage   [m]
+    0.4,          # 1 phi     porosity                   [-]
+    0.2,          # 2 fc      field capacity             [-]
+    0.2,          # 3 r       drainage to deep gw        [-]
+    0.002,        # 4 c       subsurface runoff coef.    [1/d]
+    1.5,          # 5 d       subsurface non-linearity   [-]
+    0.02,         # 6 v_h     ponded velocity (K_p)      [m/s]
+    1.0,          # 7 a_p     exp q_pL                   [-]
+])
+
+GLOBAL_PARAMS_TOPMODEL = np.array([
+    0.1,          # 0 S_UZmax max unsaturated storage    [m]
+    0.5,          # 1 S_t     drainage threshold         [-]
+    10.0,         # 2 K_d     max leakage Suz -> Ssz     [mm/d]
+    10.0,         # 3 q_0     baseflow at zero deficit   [mm/d]
+    0.05,         # 4 f       baseflow decay             [1/mm]
+    3.0,          # 5 chi     topo-index gamma scale     [-]
+    1.0,          # 6 phi     topo-index gamma shape     [-]
+    0.02,         # 7 v_h     ponded velocity (K_p)      [m/s]
+    1.0,          # 8 a_p     exp q_pL                   [-]
+])
+
+GLOBAL_PARAMS_PLATEAU = np.array([
+    150.0,        # 0 F_max   max infiltration rate      [mm/d]
+    2.0,          # 1 D_p     interception loss rate     [mm/d]
+    0.15,         # 2 S_umax  max soil moisture storage  [m]
+    0.3,          # 3 lp      wilting point fraction     [-]
+    0.5,          # 4 p       evaporation reduction      [-]
+    0.5,          # 5 C       capillary rise             [mm/d]
+    0.05,         # 6 K_p     groundwater runoff coef.   [1/d]
+    0.02,         # 7 v_h     ponded velocity (K_pl)     [m/s]
+    1.0,          # 8 a_p     exp q_pL                   [-]
+])
+
 
 def precalculations_toplayer(L, A_h, A_i, global_params):
     """Per-link parameters for the TopLayer model (asynch 254/255 hillslope).
@@ -289,7 +395,7 @@ def precalculations_crb3(L, A_h, A_i, global_params):
 
 
 def precalculations_basic(L, A_h, A_i, global_params):
-    """Per-link parameters for models that build their own rates (NZV1, Xinanjiang, SMAR, Hillslope).
+    """Per-link parameters for models that build their own rates (NZV1, Xinanjiang, SMAR, Hillslope, Susannah1/2, TOPMODEL, Plateau).
 
     Same output layout as :func:`precalculations`. These models build their
     own release coefficients from ``L``, ``A_h`` and the velocities in

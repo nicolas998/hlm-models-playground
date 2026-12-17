@@ -18,7 +18,8 @@ import plotly.graph_objects as go
 import streamlit as st
 from plotly.subplots import make_subplots
 
-from models import MODELS, simulate, route_channel, flow_edges, RAIN, ET, CHANNEL
+from models import (MODELS, simulate, route_channel, flow_edges, RAIN, ET,
+                    CHANNEL, LOSS)
 from setup import ArrayForcing
 
 MAX_MODELS = 3
@@ -142,7 +143,8 @@ def flow_diagram(model, res=None):
              'node [fontname="Helvetica", fontsize=12, fontcolor="#1f2937"];',
              'edge [fontname="Helvetica", fontsize=10, fontcolor="#374151"];']
     used = {n for _, a, b in edges for n in (a, b)}
-    for node, fill in ((RAIN, "#dbeafe"), (ET, "#ffedd5"), (CHANNEL, "#cffafe")):
+    for node, fill in ((RAIN, "#dbeafe"), (ET, "#ffedd5"), (CHANNEL, "#cffafe"),
+                       (LOSS, "#e5e7eb")):
         if node in used:
             lines.append(f'"{node}" [shape=ellipse, style=filled, '
                          f'fillcolor="{fill}", color="#9ca3af"];')
@@ -155,8 +157,9 @@ def flow_diagram(model, res=None):
                      f'fillcolor="#f3f4f6", color="#6b7280", label=<{label}>];')
     lines.append(f'{{rank=source; "{RAIN}"; "{ET}";}}' if ET in used
                  else f'{{rank=source; "{RAIN}";}}')
-    if CHANNEL in used:
-        lines.append(f'{{rank=sink; "{CHANNEL}";}}')
+    sinks = " ".join(f'"{n}";' for n in (CHANNEL, LOSS) if n in used)
+    if sinks:
+        lines.append(f'{{rank=sink; {sinks}}}')
 
     for k, a, b in edges:
         label = _html_symbol(model.flux_eqs[k][0]) if k in model.flux_eqs else k
@@ -164,7 +167,8 @@ def flow_diagram(model, res=None):
         if totals is not None:
             label += f"<BR/>{_mm(totals[k])}"
             width = 1.0 + 7.0 * totals[k] / biggest
-        style = ', style=dashed, color="#c2410c"' if b == ET else ', color="#1d4ed8"'
+        style = {ET: ', style=dashed, color="#c2410c"',
+                 LOSS: ', style=dashed, color="#6b7280"'}.get(b, ', color="#1d4ed8"')
         lines.append(f'"{a}" -> "{b}" [label=<{label}>, penwidth={width:.2f}{style}];')
     lines.append("}")
     return "\n".join(lines)
@@ -176,7 +180,8 @@ def equations_panel(model, res=None):
     with st.container(border=True):
         st.markdown(f"#### {model.name} equations")
         st.caption("Flow diagram: " + (
-            "arrow width ∝ total flux over the run [mm]; dashed = evaporation."
+            "arrow width ∝ total flux over the run [mm]; dashed = evaporation "
+            "(orange) or deep loss (grey)."
             if res is not None else
             "select the model to scale the arrows by its simulated fluxes."))
         st.graphviz_chart(flow_diagram(model, res))
